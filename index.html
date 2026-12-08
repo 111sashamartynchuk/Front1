@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>To Do List — Список задач</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Прихований перемикач тем на чистому CSS -->
+    <input
+      type="checkbox"
+      id="theme-toggle"
+      class="theme-checkbox"
+      aria-label="Перемкнути тему"
+    />
+
+    <!-- Плаваючий елемент 1: position: sticky -->
+    <header id="main-header" class="site-header" role="banner">
+      <div class="header-left">
+        <a href="index.html" class="brand-name">To Do<span>.</span></a>
+        <nav aria-label="Головна навігація">
+          <ul class="nav-list">
+            <li>
+              <a href="index.html" class="active" aria-current="page">Задачі</a>
+            </li>
+            <li><a href="stats.html">Статистика</a></li>
+            <li><a href="about.html">Про сервіс</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="header-right">
+        <label for="theme-toggle" class="theme-btn" title="Змінити тему">
+          <span class="icon-dark">🌙 Темна</span>
+          <span class="icon-light">☀️ Світла</span>
+        </label>
+        <a href="login.html" class="user-pill">Мартинчук Олександра</a>
+      </div>
+    </header>
+
+    <main class="container" role="main">
+      <!-- Заголовок сторінки -->
+      <section class="page-head">
+        <div>
+          <h1>Список задач</h1>
+          <p class="subtitle">
+            Усе важливе — в одному місці. Плануйте та рухайтеся вперед.
+          </p>
+        </div>
+        <a href="#new-task-form" class="btn-primary">+ Нова задача</a>
+      </section>
+
+      <!-- 4 картки статистики (CSS Grid) -->
+      <section class="kpi-grid" aria-label="Зведена статистика">
+        <article class="kpi-card">
+          <span class="kpi-label">Усього задач</span>
+          <strong class="kpi-value">12</strong>
+          <span class="kpi-note">У цьому робочому просторі</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Активні</span>
+          <strong class="kpi-value">4</strong>
+          <span class="kpi-note">2 у роботі · 2 заплановано</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Виконано</span>
+          <strong class="kpi-value">7</strong>
+          <span class="kpi-note">Гарний темп цього тижня</span>
+        </article>
+        <article class="kpi-card overdue-card">
+          <!-- Плаваючий елемент 2: position: absolute -->
+          <span class="badge-alert">Увага</span>
+          <span class="kpi-label">Прострочено</span>
+          <strong class="kpi-value danger">1</strong>
+          <span class="kpi-note">Потребує вашої уваги</span>
+        </article>
+      </section>
+
+      <!-- Основна картка з пошуком і таблицею -->
+      <section class="board-card">
+        <div class="toolbar">
+          <input
+            type="search"
+            class="search-input"
+            placeholder="Пошук задач..."
+            aria-label="Пошук задач"
+          />
+          <div class="toolbar-filters">
+            <select aria-label="Фільтр за статусом">
+              <option>Усі статуси</option>
+              <option>У роботі</option>
+              <option>Заплановано</option>
+              <option>Виконано</option>
+            </select>
+            <select aria-label="Сортування">
+              <option>За дедлайном ↓</option>
+              <option>За назвою</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Список 1: маркований (ul) для вкладок -->
+        <ul class="tabs-list">
+          <li class="active-tab">Усі задачі <span>12</span></li>
+          <li>Мої <span>8</span></li>
+          <li>Завершені <span>7</span></li>
+        </ul>
+
+        <!-- Таблиця задач -->
+        <div class="table-wrap">
+          <table class="task-table">
+            <thead>
+              <tr>
+                <th>Назва задачі</th>
+                <th>Статус</th>
+                <th>Дедлайн</th>
+                <th>Відповідальний</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="task-title">Підготувати структуру сайту</td>
+                <td><span class="status status-progress">У роботі</span></td>
+                <td>18 чер 2026</td>
+                <td>Мартинчук Олександра</td>
+              </tr>
+              <tr>
+                <td class="task-title">Узгодити технічне завдання</td>
+                <td><span class="status status-planned">Заплановано</span></td>
+                <td>19 чер 2026</td>
+                <td>Андрій Бондар</td>
+              </tr>
+              <tr>
+                <td class="task-title">Зібрати матеріали для сторінок</td>
+                <td><span class="status status-progress">У роботі</span></td>
+                <td>20 чер 2026</td>
+                <td>Мартинчук Олександра</td>
+              </tr>
+              <tr>
+                <td class="task-title">Перевірити адаптивність</td>
+                <td><span class="status status-planned">Заплановано</span></td>
+                <td>22 чер 2026</td>
+                <td>Марія Шевченко</td>
+              </tr>
+              <tr>
+                <td class="task-title">Оновити опис сервісу</td>
+                <td><span class="status status-done">Виконано</span></td>
+                <td>15 чер 2026</td>
+                <td>Андрій Бондар</td>
+              </tr>
+              <tr>
+                <td class="task-title">Створити початковий макет</td>
+                <td><span class="status status-done">Виконано</span></td>
+                <td>14 чер 2026</td>
+                <td>Мартинчук Олександра</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer">
+          <span class="kpi-note">Показано 6 із 12 задач</span>
+          <div class="pagination">
+            <button type="button" class="page-btn">Назад</button>
+            <button type="button" class="page-btn active">1</button>
+            <button type="button" class="page-btn">2</button>
+            <button type="button" class="page-btn">Далі</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Форма додавання нової задачі (3+ типи полів для ЛР №2) -->
+      <section id="new-task-form" class="board-card form-card">
+        <h2>Нова задача</h2>
+        <form action="#" method="post" class="task-form">
+          <div class="form-row">
+            <div class="field">
+              <label for="task-name">Назва задачі</label>
+              <input
+                type="text"
+                id="task-name"
+                name="title"
+                placeholder="Наприклад, здати ЛР №2"
+                required
+              />
+            </div>
+            <div class="field">
+              <label for="task-status">Статус</label>
+              <select id="task-status" name="status">
+                <option value="planned">Заплановано</option>
+                <option value="progress">У роботі</option>
+                <option value="done">Виконано</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="task-date">Дедлайн</label>
+              <input type="date" id="task-date" name="deadline" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="task-desc">Опис</label>
+            <textarea
+              id="task-desc"
+              name="description"
+              rows="2"
+              placeholder="Короткі деталі завдання..."
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary">Зберегти задачу</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Плаваючий елемент 3: position: fixed -->
+    <a
+      href="#main-header"
+      class="floating-top-btn"
+      aria-label="Повернутися вгору"
+      >↑</a
+    >
+
+    <footer class="site-footer" role="contentinfo">
+      <p>&copy; 2026 To Do List. Навчальний проєкт.</p>
+    </footer>
+  </body>
+</html>
