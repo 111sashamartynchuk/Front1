@@ -1,124 +1,74 @@
 import { useState, useEffect } from 'react';
-import WeatherCard from './WeatherCard';
 import './App.css';
+
+const API_URL = '/api';
 
 export default function App() {
   const [darkTheme, setDarkTheme] = useState(false);
-  const [cityInput, setCityInput] = useState('Kyiv');
-  const [cityTitle, setCityTitle] = useState('Київ, Україна');
-  const [coords, setCoords] = useState({ lat: 50.45, lon: 30.52 });
-  const [days, setDays] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [login, setLogin] = useState('');
+  const [password, setPassword] = useState('');
+  const [user, setUser] = useState(null);
+  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  async function getJson(url, timeoutMs = 7000) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const res = await fetch(url, { signal: controller.signal });
-      if (!res.ok) {
-        throw new Error(`Помилка сервера: ${res.status}`);
-      }
-      return await res.json();
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-
-  async function loadForecast(lat, lon, label, timeoutMs = 7000) {
-    setLoading(true);
-    setError('');
-    setCoords({ lat, lon });
-    setCityTitle(label);
-
-    try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`;
-      const data = await getJson(url, timeoutMs);
-
-      const formattedDays = data.daily.time.map((date, index) => ({
-        date,
-        maxTemp: data.daily.temperature_2m_max[index],
-        minTemp: data.daily.temperature_2m_min[index],
-        code: data.daily.weathercode[index],
-      }));
-
-      setDays(formattedDays);
-    } catch (err) {
-      if (err.name === 'AbortError') {
-        setError('Час очікування відповіді вичерпано (таймаут).');
-      } else {
-        setError(err.message || 'Не вдалося отримати дані про погоду.');
-      }
-      setDays([]);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleSearch(e) {
-    e.preventDefault();
-    const query = cityInput.trim();
-    if (!query || loading) return;
-
-    setLoading(true);
-    setError('');
-
-    try {
-      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-        query
-      )}&count=1&language=uk`;
-      const geoData = await getJson(geoUrl);
-
-      if (!geoData.results || geoData.results.length === 0) {
-        throw new Error(`Місто "${query}" не знайдено.`);
-      }
-
-      const { latitude, longitude, name, country } = geoData.results[0];
-      await loadForecast(
-        latitude,
-        longitude,
-        country ? `${name}, ${country}` : name
-      );
-    } catch (err) {
-      setError(err.name === 'AbortError' ? 'Таймаут запиту.' : err.message);
-      setLoading(false);
-    }
-  }
-
-  function handleGeo() {
-    if (loading) return;
-
-    if (!navigator.geolocation) {
-      setError('Браузер не підтримує Geolocation API.');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(4));
-        const lon = Number(pos.coords.longitude.toFixed(4));
-        setCityInput('');
-        loadForecast(lat, lon, `Моя локація (${lat}, ${lon})`);
-      },
-      () => {
-        setError('Не вдалося отримати доступ до геолокації.');
-        setLoading(false);
-      }
-    );
-  }
-
-  function handleTimeoutDemo() {
-    if (loading) return;
-    loadForecast(coords.lat, coords.lon, cityTitle, 1);
-  }
-
+  // Перевірка збереженої сесії при завантаженні сторінки
   useEffect(() => {
-    loadForecast(50.45, 30.52, 'Київ, Україна');
+    const token = localStorage.getItem('todo_token');
+    if (!token) return;
+
+    fetch(`${API_URL}/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data) => setUser(data.user))
+      .catch(() => localStorage.removeItem('todo_token'));
   }, []);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    setLoading(true);
+
+    try {
+      const endpoint = mode === 'login' ? 'login' : 'register';
+      const res = await fetch(`${API_URL}/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login: login.trim(), password }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Помилка авторизації');
+      }
+
+      localStorage.setItem('todo_token', data.token);
+      setUser(data.user);
+      setMessage(data.message);
+      setLogin('');
+      setPassword('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleLogout() {
+    const token = localStorage.getItem('todo_token');
+    if (token) {
+      await fetch(`${API_URL}/logout`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+      localStorage.removeItem('todo_token');
+    }
+    setUser(null);
+    setMessage('Ви вийшли з акаунту.');
+  }
 
   return (
     <div className={darkTheme ? 'wrap dark' : 'wrap'}>
@@ -126,80 +76,120 @@ export default function App() {
         <div className="logo">
           To Do<span>.</span>
         </div>
-        <button
-          type="button"
-          className="ghost-btn"
-          onClick={() => setDarkTheme(!darkTheme)}
-        >
-          {darkTheme ? '☀️ Світла тема' : '🌙 Темна тема'}
-        </button>
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="ghost-btn"
+            onClick={() => setDarkTheme(!darkTheme)}
+          >
+            {darkTheme ? '☀️ Світла' : '🌙 Темна'}
+          </button>
+          {user && (
+            <button type="button" className="ghost-btn" onClick={handleLogout}>
+              Вийти ({user})
+            </button>
+          )}
+        </div>
       </header>
 
-      <main className="content">
+      <main className="content" style={{ maxWidth: '520px' }}>
         <div className="card">
-          <h1>Погода для планування дня</h1>
-          <p className="muted">
-            Локація: <strong>{cityTitle}</strong>
-          </p>
-
-          <form className="search-row" onSubmit={handleSearch}>
-            <input
-              type="text"
-              value={cityInput}
-              onChange={(e) => setCityInput(e.target.value)}
-              placeholder="Введіть місто (наприклад, Lviv)..."
-              disabled={loading}
-            />
-            <button type="submit" className="main-btn" disabled={loading}>
-              {loading ? 'Завантаження...' : 'Показати'}
-            </button>
-            <button
-              type="button"
-              className="ghost-btn"
-              onClick={handleGeo}
-              disabled={loading}
-            >
-              📍 Моя локація
-            </button>
-            <button
-              type="button"
-              className="ghost-btn"
-              onClick={handleTimeoutDemo}
-              disabled={loading}
-            >
-              ⏱️ Тест таймауту
-            </button>
-          </form>
-
-          {error && (
-            <div
-              className="error-msg"
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '12px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <span>{error}</span>
+          {user ? (
+            <div>
+              <h1>Вітаємо, {user}!</h1>
+              <p className="muted">
+                Ви успішно авторизовані через Node.js + Express сервер. Сесія
+                збережена за токеном.
+              </p>
+              {message && (
+                <p style={{ color: 'var(--purple)', fontWeight: 600 }}>
+                  {message}
+                </p>
+              )}
               <button
                 type="button"
-                className="ghost-btn"
-                onClick={() => loadForecast(coords.lat, coords.lon, cityTitle)}
+                className="main-btn"
+                style={{ marginTop: '16px' }}
+                onClick={handleLogout}
               >
-                Повторити запит
+                Завершити сесію
               </button>
             </div>
-          )}
-
-          {loading ? (
-            <div className="loading-box">Завантаження даних із сервера...</div>
           ) : (
-            <div className="days-grid">
-              {days.map((item) => (
-                <WeatherCard key={item.date} {...item} />
-              ))}
+            <div>
+              <h1>{mode === 'login' ? 'Вхід в акаунт' : 'Реєстрація'}</h1>
+              <p className="muted">
+                Тестовий акаунт: <strong>admin / 1234</strong>
+              </p>
+
+              <div className="search-row">
+                <button
+                  type="button"
+                  className={mode === 'login' ? 'main-btn' : 'ghost-btn'}
+                  onClick={() => {
+                    setMode('login');
+                    setError('');
+                  }}
+                >
+                  Увійти
+                </button>
+                <button
+                  type="button"
+                  className={mode === 'register' ? 'main-btn' : 'ghost-btn'}
+                  onClick={() => {
+                    setMode('register');
+                    setError('');
+                  }}
+                >
+                  Реєстрація
+                </button>
+              </div>
+
+              <form
+                onSubmit={handleSubmit}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px',
+                }}
+              >
+                <input
+                  type="text"
+                  placeholder="Логін (від 3 символів)"
+                  value={login}
+                  onChange={(e) => setLogin(e.target.value)}
+                  required
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface-2)',
+                    color: 'var(--text)',
+                  }}
+                />
+                <input
+                  type="password"
+                  placeholder="Пароль (від 4 символів)"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border)',
+                    background: 'var(--surface-2)',
+                    color: 'var(--text)',
+                  }}
+                />
+                {error && <div className="error-msg">{error}</div>}
+                <button type="submit" className="main-btn" disabled={loading}>
+                  {loading
+                    ? 'Зачекайте...'
+                    : mode === 'login'
+                    ? 'Увійти'
+                    : 'Створити акаунт'}
+                </button>
+              </form>
             </div>
           )}
         </div>
